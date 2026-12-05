@@ -1,0 +1,25 @@
+{
+	"name": "pivi-app-emby",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "pivi-app dev",
+		"dev:watch": "pivi-app dev --watch",
+		"validate": "pivi-app validate",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit",
+		"image": "pivi-app build",
+		"publish": "pivi-app publish"
+	},
+	"dependencies": {
+		"@pivi/sdk": "^0.3.1",
+		"vscode-jsonrpc": "^10.0.0",
+		"zod": "^4.5.4"
+	},
+	"devDependencies": {
+		"@pivi/cli": "^0.4.1",
+		"@types/node": "^26.6.6",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.0"
+	}
+}

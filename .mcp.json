@@ -1,0 +1,5 @@
+{
+	"mcpServers": {
+		"pivi": { "command": "bunx", "args": ["pivi-app", "mcp"] }
+	}
+}

@@ -1,0 +1,6 @@
+{
+	"extraKnownMarketplaces": {
+		"pivi": { "source": { "source": "github", "repo": "m1212e/pivi" } }
+	},
+	"enabledPlugins": { "pivi@pivi": true }
+}

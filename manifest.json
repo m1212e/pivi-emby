@@ -1,0 +1,16 @@
+{
+	"id": "emby",
+	"name": "Emby",
+	"version": "0.1.0",
+	"description": "Browse and watch your Emby media server on the TV",
+	"protocol": 2,
+	"features": ["dashboard", "screen", "playback"],
+	"permissions": ["network", "storage"],
+	"network": {
+		"domains": ["emby.example.com"]
+	},
+	"entryScreenId": "browse",
+	"icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#52B54B\"/><path d=\"M18 32c0-6 3-16 12-16M24 32c0-6 3-16 12-16\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+	"primaryColor": "#52b54b",
+	"secondaryColor": "#101010"
+}
