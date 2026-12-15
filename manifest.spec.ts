@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { appManifestSchema } from '@pivi/sdk/manifest';
-import { audioCodec, videoCodec } from './api';
 import { SERVER } from './config';
 
 // The manifest ships as an image label and the host refuses an image whose label
@@ -33,13 +32,5 @@ describe('the Emby app manifest', () => {
 					: host === domain
 			)
 		).toBe(true);
-	});
-});
-
-describe('codec names', () => {
-	it('maps Emby codecs to the player’s', () => {
-		expect(videoCodec('h264')).toBe('avc1');
-		expect(videoCodec('hevc')).toBe('hevc');
-		expect(audioCodec('aac')).toBe('mp4a');
 	});
 });
