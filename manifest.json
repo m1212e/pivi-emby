@@ -1,8 +1,8 @@
 {
 	"id": "emby",
 	"name": "Emby",
-	"version": "0.1.0",
-	"description": "Browse and watch your Emby media server on the TV",
+	"version": "0.2.0",
+	"description": "Watch your Emby server on the TV: next up, libraries, search, subtitles and transcoding when needed",
 	"protocol": 2,
 	"features": ["dashboard", "screen", "playback"],
 	"permissions": ["network", "storage"],

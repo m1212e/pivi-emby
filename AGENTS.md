@@ -15,19 +15,48 @@ protocol. The comments in `node_modules/@pivi/sdk/src/*.ts` are the specificatio
   For this app the entry is the media server's own hostname, which its owner must set
   (see README.md) and publish their own image for.
 - `config.ts`: the server's origin, kept next to the manifest so both change together.
-- `main.ts`: connects the app to pivi with `defineApp`: the libraries, search, series and
-  sign-in screens and the home cards.
-- `api.ts`: the Emby HTTP API (emby.org/docs/api): libraries, items, seasons, episodes,
-  the direct stream of an item and the account's name-and-password sign-in.
-- `auth.ts`: the session (access token and user id), the only thing kept in `/storage`.
+- `main.ts`: connects the app to pivi with `defineApp`: one screen with a sidebar (search,
+  home, one entry per video library, the account) and a stack of pages beside it (home
+  shelves, a library or folder, a show, a movie's details, search results), the home cards,
+  and `resolveStream`/`resolveNext`.
+- `api.ts`: the Emby HTTP API (dev.emby.media), always under `/emby`. Emby answers in
+  PascalCase and the types mirror that wire format as is.
+- `playback.ts`: how an item plays, pure and unit tested: the file itself when the TV's
+  browser plays it (mp4/mov with H.264 and AAC/MP3/Opus/FLAC, webm with VP9/AV1, the codec
+  in the player's `codecs` preference, default audio first), else Emby's HLS
+  (`master.m3u8`, H.264/AAC, remuxed or transcoded by the server). Quality tiers are the
+  source height plus the usual ones below it, lower tiers are HLS transcodes with `MaxHeight`.
+  Text subtitles become WebVTT tracks.
+- `auth.ts`: the session (user id, name, token, device id) and a per-profile device id,
+  the only things kept in `/storage`.
 
 ## What is implemented
 
-Sign-in with the account's name and password, libraries, a library's content, a series page
-with its seasons' episodes, search, and playback of any episode or movie via its direct
-stream (`/Videos/{id}/stream?Static=true`, no transcoding: the host's player decodes it).
+- Sign-in with name and password (Enter on the password field signs in), the server's name
+  shown, clear errors for a wrong password and an unreachable server, and a token the server
+  revoked sends the user back to sign-in.
+- Home: Next up and the latest additions of each video library. Music, photo and book
+  libraries are left out (no audio playback in pivi).
+- Libraries listed flat (all movies, all shows) and paged with infinite scroll, other
+  libraries and collections folder by folder.
+- A show's page: the next episode to play, every season as a shelf, watched badges and
+  progress. A movie's page: facts, overview, play, mark watched, favorite.
+- Search as you type, grouped into movies, shows and episodes.
+- Playback reports to the server (now playing, stopped), the transcode is stopped when
+  the next item starts, an item is marked watched when it plays to the end, and an episode
+  continues with the next one (`context` `series:<id>`).
+- Dashboard cards: next up and the latest additions, playing directly.
 
-Not implemented: multiple servers, the next-up row, watch progress.
+Not possible with the host today: resuming from a saved position (the protocol has no
+start time) and reporting progress while playing (the host sends no position).
+
+## Testing against a server
+
+The unit tests (`bun test`) cover playback decisions. For the rest, point `config.ts` and
+`network.domains` at a server reachable over https on port 443 and run `bun run dev`.
+A throwaway one: `docker run -p 8096:8096 -v <media>:/media emby/embyserver`, finish the
+setup wizard over its API, and put a TLS proxy for a name in `/etc/hosts` in front of it,
+running the harness with `NODE_EXTRA_CA_CERTS` set to the proxy's certificate.
 
 ## Commands
 
