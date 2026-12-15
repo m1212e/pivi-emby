@@ -9,7 +9,7 @@
 // details, search results. Back pops the stack.
 import type { HomeCard } from '@pivi/sdk/dashboard';
 import type { HostIcon } from '@pivi/sdk/icons';
-import type { ResolvedStream } from '@pivi/sdk/protocol';
+import type { PlaybackProgress, ResolvedStream } from '@pivi/sdk/protocol';
 import type { UiNode } from '@pivi/sdk/ui';
 import { defineApp } from '@pivi/sdk/app';
 import {
@@ -23,6 +23,7 @@ import {
 	libraries,
 	logout,
 	nextUp,
+	reportProgress,
 	reportStart,
 	reportStopped,
 	search,
@@ -37,6 +38,7 @@ import {
 import { currentDeviceId, currentSession, isSignedIn, loadSession, signIn, signOut } from './auth';
 import { SERVER } from './config';
 import { displayTitle, planStream } from './playback';
+import { ProgressStore, resumePosition } from './progress';
 
 const SCREEN_ID = 'browse';
 const SIDEBAR_WIDTH = '14rem';
@@ -200,10 +202,10 @@ function wideImage(entry: Item): { image: string; fallbackImage?: string } {
  * after itself. Either way the player asks resolveNext at the end, which is
  * where it is marked as watched.
  */
-function playAction(entry: Item) {
+function playAction(entry: Item, fromStart = false) {
 	return {
 		type: 'session' as const,
-		sessionId: entry.Id,
+		sessionId: fromStart ? `${entry.Id}${FROM_START}` : entry.Id,
 		context: entry.Type === 'Episode' && entry.SeriesId ? `series:${entry.SeriesId}` : 'single'
 	};
 }
@@ -385,12 +387,22 @@ function detailButtons(entry: Item): UiNode[] {
 		const progress = progressOf(entry);
 		buttons.push({
 			type: 'button',
-			label: entry.UserData?.Played ? 'Play again' : progress ? 'Play from start' : 'Play',
+			label: entry.UserData?.Played ? 'Play again' : progress ? 'Resume' : 'Play',
 			icon: 'play',
 			variant: 'solid',
 			size: 'lg',
 			action: playAction(entry)
 		});
+		if (progress) {
+			buttons.push({
+				type: 'button',
+				label: 'Play from start',
+				icon: 'refresh',
+				variant: 'soft',
+				size: 'lg',
+				action: playAction(entry, true)
+			});
+		}
 		buttons.push({
 			type: 'button',
 			label: entry.UserData?.Played ? 'Mark unwatched' : 'Mark watched',
@@ -1051,9 +1063,10 @@ async function resolveStream(params: {
 }): Promise<ResolvedStream> {
 	const current = currentSession();
 	if (!current) throw new Error('Sign in to Emby first.');
+	const { itemId, fromStart } = parseSession(params.sessionId);
 	let entry: Item;
 	try {
-		entry = await item(current, params.sessionId);
+		entry = await item(current, itemId);
 	} catch (err) {
 		await handleExpired(err);
 		throw err;
@@ -1078,13 +1091,80 @@ async function resolveStream(params: {
 		reportStart(current, playing).catch((err) => log('warn', `playback report: ${describe(err)}`));
 	}
 	log('info', `${entry.Id}: ${transcoding ? 'HLS' : 'direct'} at ${params.maxHeight ?? 'full'}p`);
-	return stream;
+	const startPosition = fromStart ? undefined : await resumeFrom(entry);
+	return startPosition === undefined ? stream : { ...stream, startPosition };
+}
+
+// --- watch progress --------------------------------------------------------
+
+/** A session id that plays an item from the beginning, past its saved position. */
+const FROM_START = ':start';
+const TICKS_PER_SECOND = 10_000_000;
+
+function parseSession(sessionId: string): { itemId: string; fromStart: boolean } {
+	return sessionId.endsWith(FROM_START)
+		? { itemId: sessionId.slice(0, -FROM_START.length), fromStart: true }
+		: { itemId: sessionId, fromStart: false };
+}
+
+// Emby keeps the position (UserData.PlaybackPositionTicks). What the player
+// reported in this run wins, since the server may not have it yet when an
+// item is reopened right away.
+const reported = new ProgressStore();
+
+async function resumeFrom(entry: Item): Promise<number | undefined> {
+	const local = await reported.get(entry.Id);
+	if (local) return local.watched ? undefined : resumePosition(local.position, local.duration);
+	// Not Played: a rewatch in progress keeps it, and finishing resets the ticks to 0.
+	const ticks = entry.UserData?.PlaybackPositionTicks;
+	const duration = (entry.RunTimeTicks ?? 0) / TICKS_PER_SECOND;
+	return ticks ? resumePosition(ticks / TICKS_PER_SECOND, duration) : undefined;
+}
+
+/** The player's position goes to the server's session reports, which keep the resume point. */
+async function onPlaybackProgress(progress: PlaybackProgress) {
+	const { itemId } = parseSession(progress.sessionId);
+	await reported.record({ ...progress, sessionId: itemId });
+	const current = currentSession();
+	if (!current) return;
+	const ticks = Math.round(
+		(progress.state === 'ended' ? progress.duration : progress.position) * TICKS_PER_SECOND
+	);
+	const report: PlayReport =
+		playing?.itemId === itemId
+			? playing
+			: { itemId, playSessionId: crypto.randomUUID().replace(/-/g, ''), transcoding: false };
+	try {
+		if (progress.state === 'playing' || progress.state === 'paused') {
+			await reportProgress(current, report, ticks, progress.state === 'paused');
+			return;
+		}
+		if (playing === report) playing = undefined;
+		await reportStopped(current, report, ticks);
+		if (report.transcoding) stopEncoding(current, report.playSessionId).catch(() => undefined);
+	} catch (err) {
+		log('warn', `progress report for ${itemId} failed: ${describe(err)}`);
+		return;
+	}
+	// The stop moved the resume point (or finished the item): show it.
+	updateItem(itemId, (target) => {
+		const runtime = target.RunTimeTicks ?? 0;
+		const watched = progress.state === 'ended' || (runtime > 0 && ticks / runtime >= 0.9);
+		target.UserData = {
+			...target.UserData,
+			Played: watched || target.UserData?.Played,
+			PlaybackPositionTicks: watched ? 0 : ticks,
+			PlayedPercentage: watched || !runtime ? undefined : (ticks / runtime) * 100
+		};
+	});
+	publishScreen();
 }
 
 /** The video ended: it is watched, and an episode goes on with the next one. */
 async function resolveNext(params: { sessionId: string; context?: string }) {
 	const current = currentSession();
 	if (!current) return {};
+	params = { ...params, sessionId: parseSession(params.sessionId).itemId };
 	const entry = known.get(params.sessionId);
 	const ticks = entry?.RunTimeTicks ?? 0;
 	if (playing?.itemId === params.sessionId) {
@@ -1147,5 +1227,6 @@ const app = defineApp(() => ({
 	},
 
 	resolveStream,
-	resolveNext
+	resolveNext,
+	onPlaybackProgress
 }));

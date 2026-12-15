@@ -47,8 +47,14 @@ protocol. The comments in `node_modules/@pivi/sdk/src/*.ts` are the specificatio
   continues with the next one (`context` `series:<id>`).
 - Dashboard cards: next up and the latest additions, playing directly.
 
-Not possible with the host today: resuming from a saved position (the protocol has no
-start time) and reporting progress while playing (the host sends no position).
+Resume and progress: `resolveStream` answers with `startPosition` from the item's
+`UserData.PlaybackPositionTicks` (or the last position the player reported in this run, which
+the server may not have yet). `onPlaybackProgress` passes the player's position on to
+`/Sessions/Playing/Progress` (playing, paused) and `/Sessions/Playing/Stopped` (stopped, ended),
+so Emby keeps the resume point and marks items played the way its own clients do. A detail page
+with a saved position offers "Resume" and "Play from start" (session id `<itemId>:start`, which
+ignores the position). Nothing is stored locally; `progress.ts` decides when a position is worth
+resuming.
 
 ## Testing against a server
 

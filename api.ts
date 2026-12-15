@@ -324,6 +324,26 @@ export async function reportStart(auth: Auth, report: PlayReport): Promise<void>
 	});
 }
 
+/** Where playback is, every few seconds while it plays and on pause, so the server keeps the position. */
+export async function reportProgress(
+	auth: Auth,
+	report: PlayReport,
+	positionTicks: number,
+	paused: boolean
+): Promise<void> {
+	await post('/Sessions/Playing/Progress', auth, {
+		ItemId: report.itemId,
+		MediaSourceId: report.mediaSourceId,
+		PlaySessionId: report.playSessionId,
+		PlayMethod: report.transcoding ? 'Transcode' : 'DirectPlay',
+		CanSeek: true,
+		PositionTicks: positionTicks,
+		IsPaused: paused,
+		EventName: paused ? 'Pause' : 'TimeUpdate'
+	});
+}
+
+/** Playback ended: the server saves the position as the resume point, and past ~90% marks it played. */
 export async function reportStopped(auth: Auth, report: PlayReport, positionTicks: number) {
 	await post('/Sessions/Playing/Stopped', auth, {
 		ItemId: report.itemId,

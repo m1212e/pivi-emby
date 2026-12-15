@@ -5,12 +5,12 @@
     "": {
       "name": "pivi-app-emby",
       "dependencies": {
-        "@pivi/sdk": "^0.3.1",
+        "@pivi/sdk": "^0.5.0",
         "vscode-jsonrpc": "^10.0.0",
         "zod": "^4.5.4",
       },
       "devDependencies": {
-        "@pivi/cli": "^0.4.1",
+        "@pivi/cli": "^0.6.0",
         "@types/node": "^26.6.6",
         "typescript": "^7.0.2",
         "vitest": "^5.1.0",
@@ -34,9 +34,9 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.160.0", "", {}, "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="],
 
-    "@pivi/cli": ["@pivi/cli@0.4.1", "", { "dependencies": { "@clack/prompts": "^1.9.0", "@modelcontextprotocol/sdk": "^1.32.2", "tsdown": "^0.23.7", "zod": "^4.6.7" }, "peerDependencies": { "@pivi/sdk": "^0.3" }, "bin": { "pivi-app": "dist/cli.mjs" } }, "sha512-jSDaMTJJlJqKy/8NynmFShqiqaQpVXVOysGnNZDpTO2jJK9yZ/osfFvwzrUbiU/XOjbl9FoLyaRQNC7VevU26Q=="],
+    "@pivi/cli": ["@pivi/cli@0.6.0", "", { "dependencies": { "@clack/prompts": "^1.9.0", "@modelcontextprotocol/sdk": "^1.32.2", "tsdown": "^0.23.7", "zod": "^4.6.7" }, "peerDependencies": { "@pivi/sdk": "^0.5" }, "bin": { "pivi-app": "dist/cli.mjs" } }, "sha512-lyD45zYMQmMnJLZ8xCqQeKnBxVimXPEXLtzXOUAzWgkwM/86AGogBG0JuqFpzFXGIEUuhhyTPEOEEUqWt15QPQ=="],
 
-    "@pivi/sdk": ["@pivi/sdk@0.3.1", "", { "peerDependencies": { "vscode-jsonrpc": ">=9.0.0", "zod": "^4.0.0" } }, "sha512-kKxZd2NDQFpzbqRQRK5oqaaQIZVZfT1Ctl4eODF0vUGZgSo6ZFArsdXz4Y04K1jjmwf2R+kYXndIHaLKAwyMWw=="],
+    "@pivi/sdk": ["@pivi/sdk@0.5.0", "", { "peerDependencies": { "vscode-jsonrpc": ">=9.0.0", "zod": "^4.0.0" } }, "sha512-kCY2gYJXkWlQAoYYaXYJPnJiz+qIss5g9ctkU8/F8e+ZecrODMA9QEhXRpaRlfNuFUthWpbkDDFOQm6bSBQyQQ=="],
 
     "@quansync/fs": ["@quansync/fs@1.1.0", "", { "dependencies": { "quansync": "^1.0.0" } }, "sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg=="],
 

@@ -1,7 +1,7 @@
 {
 	"id": "emby",
 	"name": "Emby",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Watch your Emby server on the TV: next up, libraries, search, subtitles and transcoding when needed",
 	"protocol": 2,
 	"features": ["dashboard", "screen", "playback"],
